@@ -540,19 +540,46 @@ render();
     mic.setAttribute('aria-pressed', s==='s-listening'?'true':'false'); };
   let rec=null;
 
-  /* which of the three doors the words belong to; the gate names it before we ask */
-  const DOORS=[
-    {k:'grad', re:/تخرج|أتخرج|اتخرج|هتخرج|أخلص|اخلص|متى|امتى|graduate/},
-    {k:'where', re:/واقف|وضعي|مستوى|معدلي|معدل|فاضل|باقي|عدّيت|عديت|ساعاتي|gpa/i},
-    {k:'reg',  re:/أسجل|اسجل|تسجيل|الترم|الفصل|مادة|مواد|ساعة|ساعات|حمل|خطة|إنذار|انذار/}
-  ];
+  /* which of the three doors the words belong to. The recogniser hands back unpunctuated,
+     hamza-less Egyptian, so the words are normalised before anything is matched. Nothing on
+     this sheet answers careers, exams, money, housing or transfers: those get «مش عارف»,
+     never a door that would answer something else. */
+  const NZ = s => String(s||'')
+    .replace(/[\u064B-\u0652\u0670\u0640]/g,'')
+    .replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي')
+    .replace(/[^\w\u0600-\u06FF ]+/g,' ')
+    .replace(/\s+/g,' ').trim().toLowerCase();
+  const hasW=(t,ws)=>ws.some(w=>t.includes(w));
+  const OFF=['شغل','اشتغل','هشتغل','وظيفه','سوق العمل','كارير','مستقبل','تدريب','انترن','سكن','مواصلات',
+    'مصروفات','فلوس الدراسه','امتحان','امتحانات','اجازه','تحويل','احول','شؤون','رقم تليفون','رقم الشؤون',
+    'دكتور','مدرس','معيد','تقييم القسم'];
+  const TIME=['امتي','متي','سنه','تاريخ','وقت','كام ترم فاضل','بعد كام','في كام سنه','هخلص'];
+  const GRAD=['تخرج','اتخرج','هتخرج','التخرج','اخلص','هخلص','خلصت الدراسه','خلصت الكليه'];
+  const WHERE=['واقف','وضعي','وضع','مستوي','مستواي','مستوايا','معدل','معدلي','المعدل','cgpa','جي بي ايه','جيبي',
+    'عديت','عدت','ساعاتي','انذار','تحذير','مهدد','فصل من الجامعه','تطرد','اطرد','رسوب','رسبت','شايل','فاضل','باقي','درجاتي','درجات'];
+  const REG=['اسجل','هسجل','سجل','تسجيل','تسجل','مواد','ماده','ترم','فصل','حمل','خطه','جدول','محاضرات',
+    'اخد','اخدت','انزل','اضيف','ازود','اقلل','ساعه','ساعات','17','18','12','15'];
+  const PROJ=['لو جبت','لو خدت','لو اخدت','لو رسبت','يبقي','هيبقي','هيكون','متوقع','هيصير'];
+  const RETAKE=['اعيد','اعيده','اعيدها','اعاده','ارجع اخدها','اخدها تاني'];
   const LBL={reg:'ما تسجّله الفصل القادم', where:'موقعك في الخطة', grad:'موعد التخرج'};
-  const doorOf=t=>{ for(const d of DOORS) if(d.re.test(t)) return d.k; return null; };
+  const doorOf=raw=>{ const t=NZ(raw); if(!t) return null;
+    if(hasW(t,OFF)) return null;
+    if(hasW(t,GRAD)&&hasW(t,TIME)) return 'grad';
+    if(hasW(t,['كام ترم','ترم فاضل','ترم واخلص','واخلص','و اخلص','باقي كام ترم'])) return 'grad';
+    if(hasW(t,PROJ)&&hasW(t,['معدل','معدلي','المعدل'])) return 'reg';
+    if(hasW(t,RETAKE)) return 'reg';
+    if(hasW(t,['ماده','مواد'])&&hasW(t,['مستوي','مستوا'])) return 'reg';
+    if(hasW(t,['في الترم الكام','الترم الكام','في مستوي','مستوي كام','سنه كام','انا في كام'])) return 'where';
+    if(hasW(t,WHERE)) return 'where';
+    if(hasW(t,GRAD)) return 'grad';
+    if(hasW(t,REG)) return 'reg';
+    return null; };
+  window.__doorOf=doorOf;                 /* so the deployed page can be checked question by question */
   const fixTxt=document.querySelector('[data-s="heard"] .fix');
   const heard=t=>{ setS('s-heard'); const x=(t||'').trim()||'…'; heardTxt.textContent=x;
     const d=doorOf(x);
     fixTxt.textContent = d ? `هياخدك على: ${LBL[d]}. لو فيه كلمة غلط، صحّحها فوق قبل ما تسأل.`
-                           : 'لو فيه كلمة غلط، صحّحها فوق قبل ما تسأل.'; };
+                           : 'السؤال ده مش من التلاتة، فهنقولك «مش عارف» بدل ما نجاوب غلط. لو فيه كلمة غلط، صحّحها فوق.'; };
 
   mic.onclick=()=>{
     if(body.classList.contains('s-listening')){ try{rec&&rec.stop();}catch(e){} setS(null); return; }
