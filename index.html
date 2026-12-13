@@ -240,9 +240,14 @@
       <div class="vstate" data-s="unknown">
         <div class="cap">
           <div class="lab">مش عارف</div>
-          <p>السؤال ده مش في سجلك ولا في اللائحة اللي معايا. اللي أعرفه في الورقة دي: تسجيل الترم الجاي، ووضعك، وتخرجك.</p>
+          <p>السؤال ده مش في سجلك ولا في اللائحة اللي معايا، ومش هخمّن باب.</p>
         </div>
-        <div class="actions"><button class="btn" id="vBack" type="button">اسأل عن حاجة من التلاتة</button></div>
+        <p class="why pickline">الورقة دي فيها تلاتة بس. اختار واحد منهم:</p>
+        <div class="formacts">
+          <button class="chip" type="button" data-q="reg"><span class="mk">أ</span><span class="t">أسجل إيه الترم الجاي؟</span><span class="lead"></span></button>
+          <button class="chip" type="button" data-q="where"><span class="mk">ب</span><span class="t">أنا واقف فين؟</span><span class="lead"></span></button>
+          <button class="chip" type="button" data-q="grad"><span class="mk">ج</span><span class="t">أقدر أتخرج إمتى؟</span><span class="lead"></span></button>
+        </div>
         <p class="why">مش خطأ: مفيش في السجل حاجة ترد على السؤال ده، والورقة مابتخترعش.</p>
       </div>
 
@@ -596,7 +601,6 @@ render();
   document.getElementById('vCancel').onclick=()=>{ try{rec&&rec.stop();}catch(e){} setS(null); };
   document.getElementById('vStop').onclick=()=>{ try{rec&&rec.stop();}catch(e){} heard(capTxt.textContent); };
   document.getElementById('vAgain').onclick=()=>{ setS(null); q.focus(); };
-  document.getElementById('vBack').onclick=()=>{ setS(null); q.focus(); };
 
   /* the four things the sheet can answer; anything else is «مش عارف» */
   const ask=()=>{
